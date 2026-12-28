@@ -12,7 +12,6 @@ const thumbFailed = ref(false)
   <button
     type="button"
     class="card"
-    :class="`card-${item.type}`"
     @click="emit('click')"
   >
     <span class="card-thumb">
@@ -26,8 +25,8 @@ const thumbFailed = ref(false)
       <span v-else class="no-thumb label">No thumbnail</span>
     </span>
     <span class="card-caption">
-      <span class="truncate">{{ item.title || item.type }}</span>
+      <span class="truncate">{{ item.title || 'Untitled' }}</span>
     </span>
-    <span class="sticker label">{{ item.type }}</span>
+    <span v-if="item.type === 'video'" class="sticker label">Video</span>
   </button>
 </template>

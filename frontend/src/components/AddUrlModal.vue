@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { api, errorMessage } from '@/api'
 import { useDialog } from '@/composables/useDialog'
+import Icon from '@/components/Icon.vue'
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ done: [] }>()
@@ -164,44 +165,43 @@ async function handleUpload() {
 <template>
   <div v-if="open" class="modal">
     <div class="modal-backdrop" @click="open = false" />
-    <div ref="box" class="modal-box" role="dialog" aria-modal="true" aria-label="Add to vault">
+    <div ref="box" class="modal-box" role="dialog" aria-modal="true" aria-label="Add media">
       <div class="modal-head">
-        <h2>Add to vault</h2>
-        <button type="button" class="btn btn-sm btn-icon" aria-label="Close" @click="open = false">✕</button>
+        <h2>Add media</h2>
+        <button type="button" class="btn btn-sm btn-icon" aria-label="Close" @click="open = false"><Icon name="close" /></button>
       </div>
-      <label class="check">
-        <input type="checkbox" v-model="includeInRandom" />
-        Include in random
-      </label>
-      <form class="stack" @submit.prevent="submitUrl">
-        <input
-          v-model="url"
-          type="url"
-          required
-          placeholder="https://..."
-          aria-label="URL"
-          class="input"
-          data-autofocus
-        />
+      <form class="form" @submit.prevent="submitUrl">
+        <label class="field">
+          <span class="label">URL</span>
+          <input v-model="url" type="url" required class="input" data-autofocus />
+        </label>
         <div class="radios">
           <label class="check">
-            <input v-model="downloader" type="radio" value="ytdlp" /> yt-dlp (video)
+            <input v-model="downloader" type="radio" value="ytdlp" /> Video (yt-dlp)
           </label>
           <label class="check">
-            <input v-model="downloader" type="radio" value="gallery-dl" /> gallery-dl
+            <input v-model="downloader" type="radio" value="gallery-dl" /> Images (gallery-dl)
           </label>
         </div>
-        <button type="submit" class="btn btn-primary btn-block" :disabled="busy">Queue download</button>
+        <label class="check">
+          <input type="checkbox" v-model="includeInRandom" />
+          Include in random
+        </label>
+        <!-- Once files are picked, Upload below is the one filled button. -->
+        <button
+          type="submit"
+          class="btn btn-block"
+          :class="{ 'btn-primary': !selectedFiles.length }"
+          :disabled="busy"
+        >Download</button>
       </form>
-
-      <div class="divider"><span class="label">Or upload files</span></div>
 
       <div
         class="dropzone"
         :class="{ over: dragOver }"
         role="button"
         tabindex="0"
-        aria-label="Drop files here or browse"
+        aria-label="Drop videos or images here, or browse"
         @dragover="onDragOver"
         @dragleave="onDragLeave"
         @drop="onDrop"
@@ -209,17 +209,7 @@ async function handleUpload() {
         @keydown.enter.prevent="fileInput?.click()"
         @keydown.space.prevent="fileInput?.click()"
       >
-        <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 18V5M5 11l7-7 7 7M3 21h18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            stroke-linecap="square"
-          />
-        </svg>
-        <p class="drop-title">Drop files here or <u>browse</u></p>
-        <p class="label drop-hint">Videos and images</p>
+        Drop videos or images here, or <u>browse</u>
       </div>
 
       <input
@@ -238,23 +228,21 @@ async function handleUpload() {
           class="file"
           :class="`file-${state}`"
         >
-          <span class="file-icon" role="img" :aria-label="state">{{
-            state === 'done' ? '✓' : state === 'error' ? '✕' : ''
-          }}</span>
           <span class="file-name truncate">{{ file.name }}</span>
-          <span v-if="state === 'error' && fileError" class="file-msg truncate">{{ fileError }}</span>
+          <span v-if="state === 'done'" class="file-msg">Uploaded</span>
+          <span v-else-if="state === 'error'" class="file-msg truncate" :title="fileError">{{ fileError || 'Failed' }}</span>
           <button
             v-if="state === 'pending' && !busy"
             type="button"
             class="file-remove"
             :aria-label="`Remove ${file.name}`"
             @click="removeFile(file.name)"
-          >✕</button>
+          ><Icon name="close" /></button>
         </li>
       </ul>
 
       <button
-        v-if="!allDone"
+        v-if="selectedFiles.length && !allDone"
         type="button"
         class="btn btn-primary btn-block"
         :disabled="pendingCount === 0 || busy"
@@ -268,7 +256,7 @@ async function handleUpload() {
               : 'Upload'
         }}
       </button>
-      <button v-else type="button" class="btn btn-block" @click="open = false">Done</button>
+      <button v-else-if="allDone" type="button" class="btn btn-block" @click="open = false">Done</button>
 
       <p v-if="error" class="error-text">{{ error }}</p>
     </div>
@@ -276,38 +264,25 @@ async function handleUpload() {
 </template>
 
 <style scoped>
+.form { display: flex; flex-direction: column; gap: 16px; }
 .radios { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 
-.divider { display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
-.divider::before, .divider::after { content: ""; flex: 1; border-top: var(--bw) solid var(--border); }
-
 .dropzone {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; text-align: center; cursor: pointer;
-  border: var(--bw) dashed var(--border); color: var(--text-secondary);
-  transition: background-color 80ms, transform 80ms;
+  padding: 28px 16px; text-align: center; cursor: pointer; font-weight: 700;
+  border: var(--bw-thin) dashed var(--border); color: var(--text-secondary);
+  transition: background-color 80ms;
 }
 .dropzone:hover { background: var(--surface-2); }
 .dropzone:focus-visible { outline: var(--bw) dashed var(--accent); outline-offset: 3px; }
-.dropzone.over {
-  background: var(--pop-1); color: var(--on-pop); border-style: solid;
-  transform: rotate(-1deg) scale(1.02); box-shadow: 6px 6px 0 var(--shadow);
-}
-.drop-title { font-weight: 800; }
-.drop-hint { color: var(--text-muted); }
-.dropzone.over .drop-hint { color: inherit; }
+.dropzone.over { background: var(--pop-1); color: var(--on-pop); border-style: solid; }
 
-.file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 12rem; overflow-y: auto; }
-.file { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: var(--bw-thin) solid var(--border); font-size: 0.85rem; min-width: 0; }
-.file-icon {
-  flex: none; width: 20px; height: 20px; display: grid; place-items: center;
-  border: var(--bw-thin) solid var(--border); font-weight: 900; font-size: 0.75rem;
-}
-.file-done .file-icon { background: var(--ok); color: var(--on-ok); }
-.file-error .file-icon { background: var(--danger); color: var(--on-danger); }
-.file-error .file-name { color: var(--danger); }
+.file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 12rem; overflow-y: auto; scrollbar-width: thin; }
+.file { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 0.85rem; min-width: 0; }
 .file-name { flex: 1; min-width: 0; }
-.file-msg { flex: 0 1 auto; max-width: 45%; font-size: 0.75rem; font-weight: 700; color: var(--danger); }
-.file-remove { flex: none; border: 0; background: none; cursor: pointer; font-weight: 900; color: var(--text-muted); padding: 2px 4px; }
+.file-msg { flex: 0 1 auto; max-width: 45%; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.file-error .file-name, .file-error .file-msg { color: var(--danger); }
+.file-remove { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; cursor: pointer; color: var(--text-muted); }
+.file-remove .icon { width: 12px; height: 12px; }
 .file-remove:hover { color: var(--danger); }
 
 .error-text { font-weight: 700; color: var(--danger); }

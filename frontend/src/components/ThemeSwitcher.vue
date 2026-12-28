@@ -1,38 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ACCENTS, useTheme, type Theme } from '@/theme'
+import { useTheme } from '@/theme'
+import Icon from '@/components/Icon.vue'
 
-const { theme, accent, setTheme, setAccent } = useTheme()
+const { theme, setTheme } = useTheme()
 const toggleLabel = computed(() => (theme.value === 'dark' ? 'Light mode' : 'Dark mode'))
-
-function toggleTheme() {
-  setTheme((theme.value === 'dark' ? 'light' : 'dark') as Theme)
-}
 </script>
 
 <template>
-  <div class="theme-switch">
-    <button
-      type="button"
-      class="btn btn-sm btn-icon"
-      :title="toggleLabel"
-      :aria-label="toggleLabel"
-      @click="toggleTheme"
-    >
-      {{ theme === 'dark' ? '☀' : '☾' }}
-    </button>
-    <div class="swatches">
-      <button
-        v-for="a in ACCENTS"
-        :key="a"
-        type="button"
-        class="swatch"
-        :data-accent="a"
-        :title="a"
-        :aria-label="`Accent ${a}`"
-        :aria-pressed="accent === a"
-        @click="setAccent(a)"
-      />
-    </div>
-  </div>
+  <button
+    type="button"
+    class="btn btn-sm btn-icon"
+    :title="toggleLabel"
+    :aria-label="toggleLabel"
+    @click="setTheme(theme === 'dark' ? 'light' : 'dark')"
+  >
+    <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
+  </button>
 </template>

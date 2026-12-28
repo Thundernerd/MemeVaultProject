@@ -11,8 +11,8 @@ const { settings, save, saved, error } = useSettings()
     @submit.prevent="save(['share_default_expiry_days', 'share_default_allow_download', 'share_base_url', 'random_mode'])"
   >
     <label class="field">
-      <span class="label">Default expiry (days, empty = never)</span>
-      <input v-model="settings.share_default_expiry_days" class="input" />
+      <span class="label">Links expire after (days)</span>
+      <input v-model="settings.share_default_expiry_days" placeholder="Never" class="input" />
     </label>
     <label class="check">
       <input
@@ -20,17 +20,17 @@ const { settings, save, saved, error } = useSettings()
         :checked="settings.share_default_allow_download !== '0'"
         @change="settings.share_default_allow_download = ($event.target as HTMLInputElement).checked ? '1' : '0'"
       />
-      Allow download by default
+      Allow downloads from new links
     </label>
     <label class="field">
-      <span class="label">Share base URL (OG embeds)</span>
+      <span class="label">Public URL for link previews</span>
       <input v-model="settings.share_base_url" placeholder="https://memes.example.com" class="input" />
     </label>
     <label class="field">
-      <span class="label">Random mode</span>
+      <span class="label">Pick random media from</span>
       <select v-model="settings.random_mode" class="select">
-        <option value="flag">Flagged items</option>
-        <option value="shared">Items with share links</option>
+        <option value="flag">Items marked “Include in random”</option>
+        <option value="shared">Items with a share link</option>
       </select>
     </label>
     <SaveRow :saved="saved" :error="error" />

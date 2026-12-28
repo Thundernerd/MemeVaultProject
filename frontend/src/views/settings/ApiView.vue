@@ -2,6 +2,8 @@
 import { onMounted, ref } from 'vue'
 import { api } from '@/api'
 import { useActionError } from '@/composables/useActionError'
+import { formatDate } from '@/format'
+import HelpTip from '@/components/HelpTip.vue'
 import SaveRow from './SaveRow.vue'
 
 interface ApiKeyRow {
@@ -45,30 +47,39 @@ onMounted(load)
 
 <template>
   <div class="stack-lg">
-    <p class="help">
-      The key name is shown as a badge on queue items submitted via
-      <code>POST /api/v1/submit</code>.
-      Pass <code>includeInRandom: true</code> to add the item to random selection when it finishes.
-    </p>
     <form class="settings-form" @submit.prevent="create">
-      <input v-model="name" required placeholder="Key name (e.g. Extra tool)" class="input" />
-      <select v-model="permission" class="select">
-        <option value="read">read</option>
-        <option value="read_write">read_write</option>
-      </select>
+      <div class="two-col has-tip">
+        <div class="field">
+          <div class="label-row">
+            <label for="key-name" class="label">Key name</label>
+            <HelpTip label="Key name">
+              Shown in the queue on items this key adds with <code>POST /api/v1/submit</code>.
+              Send <code>includeInRandom: true</code> to include an item in random once it finishes.
+            </HelpTip>
+          </div>
+          <input id="key-name" v-model="name" required class="input" />
+        </div>
+        <label class="field">
+          <span class="label">Access</span>
+          <select v-model="permission" class="select">
+            <option value="read">Read only</option>
+            <option value="read_write">Read and write</option>
+          </select>
+        </label>
+      </div>
       <SaveRow label="Create key" :error="error" />
     </form>
-    <div v-if="created?.key" class="reveal">
-      <p class="label">New key (copy now)</p>
+    <div v-if="created?.key" class="reveal" role="status">
+      <p class="font-bold">Copy this key now. It won't be shown again.</p>
       <code class="reveal-key">{{ created.key }}</code>
     </div>
-    <div class="cards">
-      <div v-for="k in keys" :key="k.id" class="panel">
-        <div class="flex-1 min-w-0 flex flex-col gap-1">
-          <p class="key-name truncate">{{ k.name }}</p>
-          <p class="mono-sm text-text-muted">
-            <span class="pill label" :class="k.permission === 'read' ? 'pill-off' : 'pill-ok'">{{ k.permission }}</span>
-            {{ k.created_at }}
+    <div class="rows">
+      <div v-for="k in keys" :key="k.id" class="row">
+        <div class="row-main">
+          <p class="font-bold truncate">{{ k.name }}</p>
+          <p class="row-meta">
+            <span>{{ k.permission === 'read' ? 'Read only' : 'Read and write' }}</span>
+            <span>Created {{ formatDate(k.created_at) }}</span>
           </p>
         </div>
         <button type="button" class="btn btn-sm btn-danger" @click="revoke(k.id)">Revoke</button>

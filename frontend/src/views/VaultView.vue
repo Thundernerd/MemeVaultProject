@@ -28,6 +28,7 @@ const activeFilterCount = computed(() => {
   if (filter.value !== 'all') n += 1
   return n
 })
+const filtering = computed(() => activeFilterCount.value > 0 || search.value.trim() !== '')
 
 async function load() {
   try {
@@ -141,15 +142,10 @@ function toggleTag(name: string) {
           aria-controls="vault-filters"
           @click="filtersOpen = !filtersOpen"
         >
-          <span
-            class="inline-block text-[0.6rem] transition-transform duration-[120ms]"
-            :class="{ 'rotate-180': filtersOpen }"
-            aria-hidden="true"
-          >▼</span>
           {{ filtersOpen ? 'Hide filters' : 'Show filters' }}
           <span v-if="!filtersOpen && activeFilterCount" class="count">{{ activeFilterCount }}</span>
         </button>
-        <button type="button" class="btn btn-primary" @click="addOpen = true">Add</button>
+        <button type="button" class="btn btn-primary" @click="addOpen = true">Add media</button>
       </div>
     </div>
 
@@ -161,6 +157,12 @@ function toggleTag(name: string) {
           <option value="video">Video</option>
           <option value="image">Image</option>
         </select>
+        <button
+          v-if="selectedTags.length > 1"
+          type="button"
+          class="btn btn-sm"
+          @click="tagMode = tagMode === 'any' ? 'all' : 'any'"
+        >{{ tagMode === 'any' ? 'Match all tags' : 'Match any tag' }}</button>
       </div>
       <div v-if="tags.length" class="flex flex-wrap gap-2">
         <button
@@ -172,32 +174,22 @@ function toggleTag(name: string) {
           :aria-pressed="selectedTags.includes(t.name)"
           @click="toggleTag(t.name)"
         >{{ t.name }}</button>
-        <button
-          type="button"
-          class="chip chip-mode"
-          @click="tagMode = tagMode === 'any' ? 'all' : 'any'"
-        >match: {{ tagMode }}</button>
       </div>
     </div>
 
     <div v-if="error" class="state state-error" role="alert">
-      <span class="state-tag label">error</span>
       <p class="state-text">{{ error }}</p>
     </div>
-    <div v-else-if="loading" class="state state-loading" role="status">
-      <span class="state-tag label">loading</span>
-      <p class="state-text">Loading…</p>
+    <div v-else-if="loading" class="vault-grid" role="status" aria-label="Loading">
+      <div v-for="n in 8" :key="n" class="skeleton aspect-[5/6]" />
     </div>
 
-    <template v-if="activeQueue.length">
-      <h2 class="label text-text-muted">Downloading · {{ activeQueue.length }}</h2>
-      <div class="vault-grid">
-        <div v-for="q in activeQueue" :key="q.id" class="pending-card">
-          <p class="pending-url truncate" :title="q.url">{{ q.url }}</p>
-          <DownloadProgress :status="q.status" :progress="q.progress" />
-        </div>
+    <div v-if="activeQueue.length" class="vault-grid" role="group" aria-label="Downloading">
+      <div v-for="q in activeQueue" :key="q.id" class="pending-item">
+        <p class="pending-url truncate" :title="q.url">{{ q.url }}</p>
+        <DownloadProgress :status="q.status" :progress="q.progress" />
       </div>
-    </template>
+    </div>
 
     <div v-if="entries.length" class="vault-grid">
       <template v-for="e in entries" :key="e.kind === 'media' ? e.item.id : e.album.id">
@@ -207,8 +199,11 @@ function toggleTag(name: string) {
     </div>
 
     <div v-if="!loading && !error && !entries.length" class="state state-empty" role="status">
-      <span class="state-tag label">empty</span>
-      <p class="state-text">Vault is empty. Add a URL or upload a file.</p>
+      <p v-if="filtering" class="state-text">No matches</p>
+      <template v-else>
+        <p class="state-text">Your vault is empty</p>
+        <p class="state-hint">Save videos and images here to search, tag and share them.</p>
+      </template>
     </div>
 
     <AddUrlModal v-model:open="addOpen" @done="load" />

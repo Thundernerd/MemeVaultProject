@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, type MediaItem, type ShareLink, type Tag } from '@/api'
 import { useDialog } from '@/composables/useDialog'
+import Icon from '@/components/Icon.vue'
 
 const props = defineProps<{ item: MediaItem }>()
 const emit = defineEmits<{ close: []; deleted: []; updated: [MediaItem] }>()
@@ -33,14 +34,6 @@ onMounted(async () => {
 onUnmounted(() => {
   if (copiedTimer !== undefined) window.clearTimeout(copiedTimer)
 })
-
-async function saveTags() {
-  const names = tags.value.map((t) => t.name)
-  tags.value = await api(`/api/media/${props.item.id}/tags`, {
-    method: 'PUT',
-    body: JSON.stringify({ tags: names }),
-  })
-}
 
 async function addTag() {
   const name = tagInput.value.trim()
@@ -131,7 +124,7 @@ function shareUrl(token: string) {
             aria-label="Close"
             data-autofocus
             @click="emit('close')"
-          >✕</button>
+          ><Icon name="close" /></button>
         </div>
 
         <section class="stack">
@@ -139,9 +132,8 @@ function shareUrl(token: string) {
             <span v-for="t in tags" :key="t.id" class="chip chip-static">{{ t.name }}</span>
           </div>
           <form class="inline-form" @submit.prevent="addTag">
-            <input v-model="tagInput" class="input input-sm" placeholder="Add tag" aria-label="Add tag" />
-            <button type="submit" class="btn btn-sm btn-primary">Add</button>
-            <button type="button" class="btn btn-sm" @click="saveTags">Save tags</button>
+            <input v-model="tagInput" class="input input-sm" placeholder="New tag" aria-label="New tag" />
+            <button type="submit" class="btn btn-sm">Add tag</button>
           </form>
         </section>
 
@@ -151,10 +143,6 @@ function shareUrl(token: string) {
         </label>
 
         <section class="stack">
-          <div class="flex items-center justify-between gap-3">
-            <h3 class="label">Share links</h3>
-            <button type="button" class="btn btn-sm btn-pop" @click="createShare">Create</button>
-          </div>
           <div v-if="shares.length" class="stack">
             <div v-for="s in shares" :key="s.token" class="share">
               <a :href="shareUrl(s.token)" class="share-url truncate" target="_blank">{{ shareUrl(s.token) }}</a>
@@ -164,11 +152,11 @@ function shareUrl(token: string) {
               <button type="button" class="btn btn-sm btn-danger" @click="revokeShare(s.token)">Revoke</button>
             </div>
           </div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" class="btn btn-primary" @click="createShare">Create share link</button>
+            <button type="button" class="btn btn-danger" :disabled="busy" @click="remove">Delete</button>
+          </div>
         </section>
-
-        <div class="modal-foot">
-          <button type="button" class="btn btn-danger" :disabled="busy" @click="remove">Delete</button>
-        </div>
       </div>
     </div>
   </div>
@@ -190,10 +178,7 @@ function shareUrl(token: string) {
 .chip-static:hover { box-shadow: none; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-.share {
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-width: 0;
-  border: var(--bw-thin) solid var(--border); background: var(--surface-2);
-}
+.share { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .share-url {
   flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; color: var(--text-primary);
   text-decoration-color: var(--accent); text-decoration-thickness: 2px;

@@ -66,13 +66,11 @@
       font: 15px/1.45 var(--font-body);
       overflow-x: hidden;
     }
-    h1 { font-family: var(--font-display); font-weight: 900; margin: 0; line-height: 1.05; letter-spacing: -0.02em; text-transform: uppercase; }
-    .label { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { font-family: var(--font-display); font-weight: 900; margin: 0; line-height: 1.05; letter-spacing: -0.02em; }
 
     .header { position: sticky; top: 0; z-index: 50; background: var(--surface-1); border-bottom: var(--bw) solid var(--border); }
     .header-inner { max-width: 72rem; margin: 0 auto; height: 68px; display: flex; align-items: center; padding: 0 16px; }
-    .logo { display: flex; align-items: stretch; border: var(--bw) solid var(--border); box-shadow: 3px 3px 0 var(--shadow); }
-    .logo-mark { background: var(--text-primary); color: var(--surface-1); font-family: var(--font-display); font-size: 1.15rem; padding: 4px 8px; letter-spacing: -0.02em; }
+    .logo { padding: 7px 11px; background: var(--text-primary); color: var(--surface-1); font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -0.02em; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
@@ -98,34 +96,29 @@
     .share-meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 48rem; margin: 0 auto; padding: 20px 16px; }
     .share-title { font-size: clamp(1.3rem, 5vw, 2.2rem); overflow-wrap: anywhere; min-width: 0; }
 
-    .share-album-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 72rem; margin: 0 auto; padding: 24px 16px 0; }
-    .sticker-inline { padding: 3px 8px; background: var(--pop-2); color: var(--on-pop); border: var(--bw-thin) solid var(--border); transform: rotate(4deg); }
+    .share-album-head { max-width: 72rem; margin: 0 auto; padding: 24px 16px 0; }
     .share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; max-width: 72rem; margin: 0 auto; padding: 20px 16px 40px; }
     .share-cell { aspect-ratio: 1; border: var(--bw) solid var(--border); background: #000; box-shadow: 5px 5px 0 var(--shadow); overflow: hidden; }
     .share-cell img, .share-cell video { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-    .share-footer { padding: 18px 16px; text-align: center; border-top: var(--bw) solid var(--border); background: var(--surface-1); color: var(--text-muted); }
   </style>
 </head>
 <body>
   <header class="header">
     <div class="header-inner">
-      <span class="logo"><span class="logo-mark">MVP</span></span>
+      <span class="logo">MVP</span>
     </div>
   </header>
   <main class="share-main">
     {% if is_album %}
     <div class="share-album-head">
       <h1 class="share-title">{{ title }}</h1>
-      <span class="sticker-inline label" id="album-count"></span>
     </div>
     <div class="share-grid" id="album"></div>
     <script>
       const items = {{ album_items_json|safe }};
       const root = document.getElementById('album');
       const pathToken = location.pathname.split('/').pop();
-      document.getElementById('album-count').textContent =
-        items.length + (items.length === 1 ? ' item' : ' items');
       for (const m of items) {
         const cell = document.createElement('div');
         cell.className = 'share-cell';
@@ -165,6 +158,5 @@
     </div>
     {% endif %}
   </main>
-  <footer class="share-footer label">Shared via MemeVault</footer>
 </body>
 </html>
