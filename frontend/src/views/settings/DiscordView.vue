@@ -37,19 +37,22 @@ const { settings, save, saved, error } = useSettings()
       <span class="label">Command name</span>
       <input v-model="settings.discord_command_name" placeholder="get" class="input" />
     </label>
-    <div class="label-row has-tip">
-      <label class="check">
-        <input
-          type="checkbox"
-          :checked="settings.discord_post_as_user === 'true'"
-          @change="settings.discord_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-        />
-        Post downloads as the command sender
-      </label>
-      <HelpTip label="Post downloads as the command sender">
-        The bot needs the <strong>Manage Webhooks</strong> permission. Posts use the sender's name
-        and avatar but are still webhook messages.
-      </HelpTip>
+    <div class="has-tip">
+      <div class="label-row">
+        <label class="check">
+          <input
+            type="checkbox"
+            aria-describedby="discord-post-as-user-needs"
+            :checked="settings.discord_post_as_user === 'true'"
+            @change="settings.discord_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+          />
+          Post downloads as the command sender
+        </label>
+        <HelpTip label="Post downloads as the command sender">
+          Posts use the sender's name and avatar but are still webhook messages.
+        </HelpTip>
+      </div>
+      <p id="discord-post-as-user-needs" class="check-note">The bot needs the <strong>Manage Webhooks</strong> permission.</p>
     </div>
     <SaveRow :saved="saved" :error="error" />
   </form>

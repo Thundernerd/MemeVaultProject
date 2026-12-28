@@ -208,6 +208,9 @@
   .check input[type="radio"]:checked::after { width: 8px; height: 8px; border: 0; background: var(--on-accent); transform: none; }
   .check input:focus-visible { outline: var(--bw) dashed var(--accent); outline-offset: 3px; }
 
+  /* A requirement of the option above it, lined up with the option's text. */
+  .check-note { margin-top: 4px; padding-left: 32px; font-size: 0.85rem; color: var(--text-secondary); }
+
   /* Smaller input for inline forms (e.g. "Add tag" next to a .btn-sm). */
   .input-sm { width: 160px; min-height: 32px; padding: 4px 8px; border-width: var(--bw-thin); }
   @media (max-width: 767px) {

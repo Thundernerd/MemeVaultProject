@@ -59,32 +59,39 @@ const command = () =>
         <input id="fluxer-command" v-model="settings.fluxer_command_name" placeholder="get" class="input" />
       </div>
     </div>
-    <div class="label-row has-tip">
-      <label class="check">
-        <input
-          type="checkbox"
-          :checked="settings.fluxer_post_as_user === 'true'"
-          @change="settings.fluxer_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-        />
-        Post downloads as the command sender
-      </label>
-      <HelpTip label="Post downloads as the command sender">
-        The bot needs the <strong>Manage Webhooks</strong> permission. Posts use the sender's name
-        and avatar but are still webhook messages.
-      </HelpTip>
+    <div class="has-tip">
+      <div class="label-row">
+        <label class="check">
+          <input
+            type="checkbox"
+            aria-describedby="fluxer-post-as-user-needs"
+            :checked="settings.fluxer_post_as_user === 'true'"
+            @change="settings.fluxer_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+          />
+          Post downloads as the command sender
+        </label>
+        <HelpTip label="Post downloads as the command sender">
+          Posts use the sender's name and avatar but are still webhook messages.
+        </HelpTip>
+      </div>
+      <p id="fluxer-post-as-user-needs" class="check-note">The bot needs the <strong>Manage Webhooks</strong> permission.</p>
     </div>
-    <div class="label-row has-tip">
-      <label class="check">
-        <input
-          type="checkbox"
-          :checked="settings.fluxer_delete_command_message !== 'false'"
-          @change="settings.fluxer_delete_command_message = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-        />
-        Delete the sender's command message
-      </label>
-      <HelpTip label="Delete the sender's command message">
-        The bot needs the <strong>Manage Messages</strong> permission. Direct messages are never deleted.
-      </HelpTip>
+    <div class="has-tip">
+      <div class="label-row">
+        <label class="check">
+          <input
+            type="checkbox"
+            aria-describedby="fluxer-delete-command-needs"
+            :checked="settings.fluxer_delete_command_message !== 'false'"
+            @change="settings.fluxer_delete_command_message = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+          />
+          Delete the sender's command message
+        </label>
+        <HelpTip label="Delete the sender's command message">
+          Direct messages are never deleted.
+        </HelpTip>
+      </div>
+      <p id="fluxer-delete-command-needs" class="check-note">The bot needs the <strong>Manage Messages</strong> permission.</p>
     </div>
     <SaveRow :saved="saved" :error="error" />
   </form>
