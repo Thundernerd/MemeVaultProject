@@ -23,6 +23,7 @@ const tabs = [
         :to="t.href"
         class="tab"
         :class="{ active: route.path === t.href }"
+        :aria-current="route.path === t.href ? 'page' : undefined"
       >{{ t.label }}</RouterLink>
     </nav>
     <div class="tab-body">

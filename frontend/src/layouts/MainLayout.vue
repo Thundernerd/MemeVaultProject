@@ -3,6 +3,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { provideTheme } from '@/theme'
 import { MD_UP } from '@/breakpoints'
+import Icon from '@/components/Icon.vue'
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
 
 provideTheme()
@@ -67,10 +68,7 @@ function isActive(href: string) {
   <div class="h-full flex flex-col">
     <header class="header">
       <div class="header-inner">
-        <div class="logo">
-          <span class="logo-mark">MVP</span>
-          <span v-if="version" class="logo-ver">v{{ version }}</span>
-        </div>
+        <span class="logo" :title="version ? `Version ${version}` : undefined">MVP</span>
         <nav class="nav" aria-label="Main">
           <RouterLink
             v-for="l in links"
@@ -94,7 +92,7 @@ function isActive(href: string) {
             aria-controls="drawer"
             :aria-expanded="drawer"
             @click="drawer = !drawer"
-          >{{ drawer ? '✕' : '☰' }}</button>
+          ><Icon :name="drawer ? 'close' : 'menu'" /></button>
         </div>
       </div>
     </header>

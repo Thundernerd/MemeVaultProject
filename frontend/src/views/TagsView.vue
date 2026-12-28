@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, type TagWithCount } from '@/api'
 import { useActionError } from '@/composables/useActionError'
+import Icon from '@/components/Icon.vue'
 
 const tags = ref<TagWithCount[]>([])
 const loaded = ref(false)
@@ -13,6 +14,8 @@ async function fetchTags() {
 
 const { error, attempt, load } = useActionError(fetchTags)
 
+const unused = computed(() => tags.value.filter((t) => t.usage_count === 0))
+
 const deleteTag = (id: string) => api('/api/tags', { method: 'DELETE', body: JSON.stringify({ id }) })
 
 async function remove(id: string) {
@@ -21,10 +24,9 @@ async function remove(id: string) {
 }
 
 /** Deletes unused tags one by one, stopping at the first failure; the reload then shows which ones went. */
-function purgeOrphans() {
-  const orphans = tags.value.filter((t) => t.usage_count === 0)
-  return attempt('Purge failed', async () => {
-    for (const t of orphans) await deleteTag(t.id)
+function deleteUnused() {
+  return attempt('Delete failed', async () => {
+    for (const t of unused.value) await deleteTag(t.id)
   })
 }
 
@@ -38,6 +40,11 @@ const grouped = computed(() => {
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b))
 })
 
+/** The name without its `namespace:`, which the group's heading already shows. */
+function shortName(name: string) {
+  return name.slice(name.indexOf(':') + 1) || name
+}
+
 onMounted(load)
 </script>
 
@@ -45,34 +52,29 @@ onMounted(load)
   <div class="flex flex-col gap-5 pb-12">
     <div class="page-head">
       <h1>Tags</h1>
-      <div class="tools">
-        <button class="btn" type="button" @click="purgeOrphans">Purge unused</button>
+      <div v-if="unused.length" class="tools">
+        <button class="btn" type="button" @click="deleteUnused">Delete unused tags</button>
       </div>
     </div>
     <div class="tag-groups">
       <div v-if="error" class="state state-error" role="alert">
-        <span class="state-tag label">error</span>
         <p class="state-text">{{ error }}</p>
       </div>
       <!-- Tags from the last successful load stay listed under the error until a reload succeeds. -->
-      <div v-else-if="!loaded" class="state state-loading" role="status">
-        <span class="state-tag label">loading</span>
-        <p class="state-text">Loading…</p>
+      <div v-else-if="!loaded" role="status" aria-label="Loading">
+        <div class="skeleton h-24" />
       </div>
       <div v-else-if="!tags.length" class="state state-empty" role="status">
-        <span class="state-tag label">empty</span>
         <p class="state-text">No tags yet</p>
+        <p class="state-hint">Tag media to filter the vault by topic, site or type.</p>
       </div>
       <section v-for="[ns, list] in grouped" :key="ns" class="tag-group">
-        <h2 class="tag-ns">
-          <span>{{ ns }}</span>
-          <span class="label text-text-muted">{{ list.length }}</span>
-        </h2>
+        <h2>{{ ns }}</h2>
         <div class="tag-list">
           <div v-for="t in list" :key="t.id" class="tag" :class="{ 'tag-unused': !t.usage_count }">
-            <span class="tag-name" :title="t.name">{{ t.name }}</span>
+            <span class="tag-name" :title="t.name">{{ shortName(t.name) }}</span>
             <span class="tag-count" :title="`${t.usage_count} items`">{{ t.usage_count }}</span>
-            <button class="tag-del" type="button" :aria-label="`Delete tag ${t.name}`" @click="remove(t.id)">✕</button>
+            <button class="tag-del" type="button" :aria-label="`Delete tag ${t.name}`" @click="remove(t.id)"><Icon name="close" /></button>
           </div>
         </div>
       </section>
@@ -81,27 +83,19 @@ onMounted(load)
 </template>
 
 <style scoped>
-/* Brutalist tags styles (#29). */
-.tag-groups { display: flex; flex-direction: column; gap: 28px; }
+.tag-groups { display: flex; flex-direction: column; gap: 32px; }
 .tag-group { display: flex; flex-direction: column; gap: 12px; }
-.tag-ns { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: var(--bw) solid var(--border); }
-.tag-list { display: flex; flex-wrap: wrap; gap: 12px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .tag {
-  display: flex; align-items: stretch; max-width: 100%; min-width: 0;
-  border: var(--bw) solid var(--border); background: var(--surface-1); box-shadow: 3px 3px 0 var(--shadow);
+  display: flex; align-items: center; max-width: 100%; min-width: 0; padding-left: 10px;
+  border: var(--bw-thin) solid var(--border); background: var(--surface-1);
   font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700;
 }
-.tag-name { padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.tag-count {
-  padding: 6px 8px; background: var(--pop-1); color: var(--on-pop);
-  border-left: var(--bw) solid var(--border); font-variant-numeric: tabular-nums;
-}
-.tag-unused { border-style: dashed; box-shadow: none; }
-.tag-unused .tag-count { background: var(--surface-3); color: var(--text-primary); }
-.tag-del {
-  border: 0; border-left: var(--bw) solid var(--border); background: var(--surface-2); color: var(--text-primary);
-  cursor: pointer; padding: 0 10px; font-weight: 900;
-}
+.tag-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tag-count { padding-left: 8px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tag-unused { border-style: dashed; color: var(--text-muted); }
+.tag-del { display: grid; place-items: center; width: 34px; height: 34px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+.tag-del .icon { width: 12px; height: 12px; }
 .tag-del:hover { background: var(--danger); color: var(--on-danger); }
 .tag-del:focus-visible { outline: var(--bw) dashed var(--accent); outline-offset: 3px; }
 </style>

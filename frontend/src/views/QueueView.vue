@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { api, isActive, isChatSource, type QueueItem, type QueueSource } from '@/api'
+import { api, isActive, isChatSource, type QueueItem } from '@/api'
 import { useActionError } from '@/composables/useActionError'
 import AddUrlModal from '@/components/AddUrlModal.vue'
 import DownloadProgress from '@/components/DownloadProgress.vue'
@@ -17,9 +17,9 @@ async function fetchQueue() {
 
 const { error, attempt, load } = useActionError(fetchQueue)
 
-/** Brand colour per source; anything else gets the API teal, as before. */
-function badgeClass(source: QueueSource) {
-  return isChatSource(source) ? `badge-${source}` : 'badge-api'
+/** The stored downloader id under the tool's own name. */
+function downloaderName(id: string) {
+  return id === 'ytdlp' ? 'yt-dlp' : id
 }
 
 function cancel(id: string) {
@@ -51,57 +51,50 @@ onUnmounted(() => clearInterval(timer))
     <div class="page-head">
       <h1>Queue</h1>
       <div class="tools">
-        <button class="btn btn-primary" type="button" @click="addOpen = true">Add URL</button>
+        <button class="btn btn-primary" type="button" @click="addOpen = true">Add media</button>
       </div>
     </div>
-    <div class="queue">
+    <div class="rows">
       <div v-if="error" class="state state-error" role="alert">
-        <span class="state-tag label">error</span>
         <p class="state-text">{{ error }}</p>
       </div>
       <!-- Rows from the last successful poll stay listed under the error, as before. -->
-      <div v-else-if="!loaded" class="state state-loading" role="status">
-        <span class="state-tag label">loading</span>
-        <p class="state-text">Loading…</p>
+      <div v-else-if="!loaded" role="status" aria-label="Loading">
+        <div class="skeleton h-12" />
       </div>
       <div v-else-if="!items.length" class="state state-empty" role="status">
-        <span class="state-tag label">empty</span>
         <p class="state-text">Queue is empty</p>
+        <p class="state-hint">Follow, cancel and retry downloads here.</p>
       </div>
-      <article v-for="item in items" :key="item.id" class="q-row" :class="`q-${item.status}`">
-        <span class="q-status label">{{ item.status }}</span>
-        <div class="q-main">
-          <div class="q-top">
-            <div class="q-info">
-              <div class="q-url-line">
-                <p class="q-url truncate" :title="item.url">{{ item.url }}</p>
-                <span
-                  v-if="item.source_label"
-                  class="badge label"
-                  :class="badgeClass(item.source)"
-                >{{ item.source_label }}</span>
-              </div>
-              <p class="q-meta label">{{ item.downloader }} · {{ item.status }}</p>
-            </div>
-            <div class="q-actions">
-              <button
-                v-if="isActive(item.status)"
-                class="btn btn-sm"
-                type="button"
-                @click="cancel(item.id)"
-              >Cancel</button>
-              <button
-                v-if="!isChatSource(item.source) && (item.status === 'failed' || item.status === 'cancelled')"
-                class="btn btn-sm"
-                type="button"
-                @click="retry(item)"
-              >Retry</button>
-              <button class="btn btn-sm btn-danger" type="button" @click="remove(item.id)">Remove</button>
+      <article v-for="item in items" :key="item.id" class="flex flex-col gap-2.5">
+        <div class="row q-top">
+          <div class="row-main">
+            <p class="q-url truncate" :title="item.url">{{ item.url }}</p>
+            <div class="row-meta">
+              <!-- While active, the progress label below says it. -->
+              <span v-if="!isActive(item.status)" class="q-status" :class="{ 'q-failed': item.status === 'failed' }">{{ item.status }}</span>
+              <span>{{ downloaderName(item.downloader) }}</span>
+              <span v-if="item.source_label">via {{ item.source_label }}</span>
             </div>
           </div>
-          <DownloadProgress :status="item.status" :progress="item.progress" />
-          <p v-if="item.error" class="q-error">{{ item.error }}</p>
+          <div class="row-actions">
+            <button
+              v-if="isActive(item.status)"
+              class="btn btn-sm"
+              type="button"
+              @click="cancel(item.id)"
+            >Cancel</button>
+            <button
+              v-if="!isChatSource(item.source) && (item.status === 'failed' || item.status === 'cancelled')"
+              class="btn btn-sm"
+              type="button"
+              @click="retry(item)"
+            >Retry</button>
+            <button class="btn btn-sm" type="button" @click="remove(item.id)">Remove</button>
+          </div>
         </div>
+        <DownloadProgress :status="item.status" :progress="item.progress" />
+        <p v-if="item.error" class="q-error">{{ item.error }}</p>
       </article>
     </div>
     <AddUrlModal v-model:open="addOpen" @done="load" />
@@ -109,37 +102,12 @@ onUnmounted(() => clearInterval(timer))
 </template>
 
 <style scoped>
-/* Brutalist queue styles (#29). */
-.queue { display: flex; flex-direction: column; gap: 16px; }
-.q-row {
-  display: flex; min-width: 0;
-  border: var(--bw) solid var(--border); background: var(--surface-1); box-shadow: 5px 5px 0 var(--shadow);
-}
-.q-status {
-  flex: none; width: 34px; writing-mode: vertical-rl; transform: rotate(180deg);
-  display: flex; align-items: center; justify-content: center; padding: 8px 0;
-  border-left: var(--bw) solid var(--border); font-size: 0.65rem; color: var(--on-pop);
-}
-.q-pending .q-status { background: var(--pop-3); }
-.q-downloading .q-status { background: var(--accent); color: var(--on-accent); }
-.q-completed .q-status { background: var(--ok); color: var(--on-ok); }
-.q-failed .q-status { background: var(--danger); color: var(--on-danger); }
-.q-cancelled .q-status { background: var(--surface-3); color: var(--text-primary); }
-.q-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
-.q-top { display: flex; gap: 12px; align-items: flex-start; }
-.q-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.q-url-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .q-url { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; }
-.q-meta { color: var(--text-muted); text-transform: none; letter-spacing: 0.02em; }
-.q-actions { display: flex; gap: 8px; flex: none; }
-.q-error {
-  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--danger);
-  border-left: 6px solid var(--danger); padding-left: 8px; overflow-wrap: anywhere;
-}
-.q-completed .q-url, .q-cancelled .q-url { color: var(--text-secondary); }
+.q-status { text-transform: capitalize; }
+.q-failed { color: var(--danger); font-weight: 700; }
+.q-error { font-family: var(--font-mono); font-size: 0.78rem; overflow-wrap: anywhere; }
 
 @media (max-width: 767px) {
   .q-top { flex-direction: column; align-items: stretch; }
-  .q-actions { flex-wrap: wrap; }
 }
 </style>

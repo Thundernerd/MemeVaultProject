@@ -23,8 +23,7 @@ const emit = defineEmits<{ click: [] }>()
     </span>
     <span class="card-caption">
       <span class="truncate">{{ album.title || 'Album' }}</span>
-      <span class="card-sub label">{{ album.media.length }} items</span>
     </span>
-    <span class="sticker label">album</span>
+    <span class="sticker label">{{ album.media.length }} {{ album.media.length === 1 ? 'item' : 'items' }}</span>
   </button>
 </template>

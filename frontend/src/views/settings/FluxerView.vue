@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSettings } from './useSettings'
+import HelpTip from '@/components/HelpTip.vue'
 import SaveRow from './SaveRow.vue'
 
 const { settings, save, saved, error } = useSettings()
@@ -20,14 +21,20 @@ const command = () =>
 
 <template>
   <form class="settings-form" @submit.prevent="save(keys)">
-    <label class="check">
-      <input
-        type="checkbox"
-        :checked="settings.fluxer_enabled === 'true'"
-        @change="settings.fluxer_enabled = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-      />
-      Enable Fluxer bot
-    </label>
+    <div class="label-row has-tip">
+      <label class="check">
+        <input
+          type="checkbox"
+          :checked="settings.fluxer_enabled === 'true'"
+          @change="settings.fluxer_enabled = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+        />
+        Enable Fluxer bot
+      </label>
+      <HelpTip label="Enable Fluxer bot">
+        Downloads are posted to Fluxer and aren't saved to the vault.
+        Follow or cancel them in the queue.
+      </HelpTip>
+    </div>
     <label class="field">
       <span class="label">Bot token</span>
       <input v-model="settings.fluxer_bot_token" type="password" placeholder="&lt;application_id&gt;.&lt;secret&gt;" class="input" />
@@ -36,42 +43,49 @@ const command = () =>
       <span class="label">Instance URL</span>
       <input v-model="settings.fluxer_instance_url" placeholder="https://fluxer.app" class="input" />
     </label>
-    <div class="two-col">
+    <div class="two-col has-tip">
       <label class="field">
         <span class="label">Command prefix</span>
         <input v-model="settings.fluxer_command_prefix" placeholder="!" class="input" />
       </label>
-      <label class="field">
-        <span class="label">Command name</span>
-        <input v-model="settings.fluxer_command_name" placeholder="get" class="input" />
-      </label>
+      <div class="field">
+        <div class="label-row">
+          <label for="fluxer-command" class="label">Command name</label>
+          <HelpTip label="Command name">
+            Fluxer has no slash commands, so people send <code>{{ command() }} &lt;url&gt;</code>, or
+            <code>{{ command() }} image &lt;url&gt;</code> for image sites. Text after the URL becomes the caption.
+          </HelpTip>
+        </div>
+        <input id="fluxer-command" v-model="settings.fluxer_command_name" placeholder="get" class="input" />
+      </div>
     </div>
-    <label class="check">
-      <input
-        type="checkbox"
-        :checked="settings.fluxer_post_as_user === 'true'"
-        @change="settings.fluxer_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-      />
-      Post downloads as the command sender
-    </label>
-    <label class="check">
-      <input
-        type="checkbox"
-        :checked="settings.fluxer_delete_command_message !== 'false'"
-        @change="settings.fluxer_delete_command_message = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
-      />
-      Delete the sender's command message
-    </label>
-    <p class="help">
-      Fluxer bots do not have slash commands, so users invoke the bot with a message like
-      <code>{{ command() }} &lt;url&gt;</code>. Add <code>image</code> for image sites
-      (<code>{{ command() }} image &lt;url&gt;</code>) and any trailing text as a caption.
-      Downloads are posted to Fluxer only — they are not saved to the vault. They still appear in
-      the Queue (marked Fluxer) so you can track progress and cancel. When posting as the sender,
-      the bot needs <strong>Manage Webhooks</strong>; messages use that person's name and avatar
-      but are still webhook messages (not real user messages). Deleting the sender's command
-      message requires the bot to hold <strong>Manage Messages</strong>; it is skipped in DMs.
-    </p>
+    <div class="label-row has-tip">
+      <label class="check">
+        <input
+          type="checkbox"
+          :checked="settings.fluxer_post_as_user === 'true'"
+          @change="settings.fluxer_post_as_user = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+        />
+        Post downloads as the command sender
+      </label>
+      <HelpTip label="Post downloads as the command sender">
+        The bot needs the <strong>Manage Webhooks</strong> permission. Posts use the sender's name
+        and avatar but are still webhook messages.
+      </HelpTip>
+    </div>
+    <div class="label-row has-tip">
+      <label class="check">
+        <input
+          type="checkbox"
+          :checked="settings.fluxer_delete_command_message !== 'false'"
+          @change="settings.fluxer_delete_command_message = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+        />
+        Delete the sender's command message
+      </label>
+      <HelpTip label="Delete the sender's command message">
+        The bot needs the <strong>Manage Messages</strong> permission. Direct messages are never deleted.
+      </HelpTip>
+    </div>
     <SaveRow :saved="saved" :error="error" />
   </form>
 </template>

@@ -8,6 +8,6 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen flex items-center justify-center text-text-secondary">
-    Redirecting to login…
+    Signing in…
   </div>
 </template>
